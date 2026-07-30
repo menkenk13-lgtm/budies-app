@@ -1,0 +1,132 @@
+You are a Senior Product Designer and Senior Flutter Engineer.
+
+Analyze my existing Flutter app before making changes.
+
+IMPORTANT:
+
+Do not make cosmetic improvements.
+
+Do not simply adjust padding, spacing, colors, or card styles.
+
+I want a COMPLETE UX and INFORMATION ARCHITECTURE REDESIGN.
+
+The current UI should be treated as a prototype.
+
+Preserve ONLY:
+
+- Budgy assets
+- Taylor assets
+- Egg assets
+- Background artwork
+
+Everything else can change.
+
+=================================================
+
+CURRENT PROBLEM
+
+The app feels like:
+
+A budgeting dashboard with a pet attached.
+
+I want:
+
+A digital companion experience powered by budgeting.
+
+=================================================
+
+REDESIGN OBJECTIVES
+
+The new design should feel comparable to:
+
+- Finch
+- Duolingo
+- Arc Browser
+- Apple Wallet
+- Headspace
+- Monzo
+
+Avoid:
+
+- Vertical stacks of large cards
+- Generic dashboard layouts
+- Traditional finance app patterns
+- Material Design card overload
+
+=================================================
+
+TASK
+
+First analyze the current screens.
+
+Identify:
+
+1. UX problems
+2. Layout problems
+3. Visual hierarchy problems
+4. Navigation problems
+5. Emotional engagement problems
+
+Then propose a completely new screen architecture.
+
+=================================================
+
+NEW APP STRUCTURE
+
+Home
+- Budgy-focused
+- Daily safe spend
+- Quick actions
+- Goal highlights
+
+Journey
+- Forecasts
+- Simulations
+- Future projections
+
+Buckets
+- Savings goals
+- Progress tracking
+
+Budgy
+- Companion profile
+- Evolution
+- Traits
+- Achievements
+
+Log Spend
+- Fast transaction entry
+
+=================================================
+
+HOME SCREEN RULES
+
+Budgy must be the primary focal point.
+
+Do not place Budgy inside a giant card.
+
+Allow the room background to be visible.
+
+Use layered floating UI.
+
+Use fewer but more important elements.
+
+Focus on:
+
+- Daily safe spend
+- Current goal
+- Quick actions
+
+=================================================
+
+DELIVERABLES
+
+Before writing code:
+
+1. Describe the new architecture.
+2. Create wireframes in text.
+3. Explain why the redesign is better.
+4. Show screen hierarchy.
+5. Show widget hierarchy.
+
+Only after approval should code be generated.
