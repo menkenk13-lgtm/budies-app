@@ -1,0 +1,2 @@
+- [Flutter web pub-cache repair](flutter-pub-cache-repair.md) — vector_math/Matrix4 compile crash fixed by running `flutter pub get` to re-download corrupted cache entries
+- [Replit screenshot vs Flutter assets](replit-screenshot-flutter-assets.md) — screenshots taken by the tool capture the first frame before async asset loading; live preview shows full images
