@@ -1,5 +1,10 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
+
+enum BucketType { general, emergencyBuffer }
+enum EmergencyTargetBasis { salaryDelay, fullReserve }
+enum GrowthStage { hatchling, growing, thriving, evolved }
+enum MoodState { awake, mopey }
+enum SlotType { hat, accessory, colorTheme }
 
 class ExpenseRowItem {
   final TextEditingController labelController;
@@ -15,28 +20,60 @@ class ExpenseRowItem {
 
 class LoggedExpense {
   final String id;
-  String title;
-  double amount;
-  DateTime date;
-  String sourceAccount;
-  LoggedExpense({required this.id, required this.title, required this.amount, required this.date, this.sourceAccount = 'Spendable'});
-}
-
-class DailyLogEntry {
+  final String title;
+  final double amount;
   final DateTime date;
-  final int spent;
-  final int limit;
-  DailyLogEntry({required this.date, required this.spent, required this.limit});
-  int get diff => limit - spent;
-  bool get isSaved => diff >= 0;
+  final String sourceAccount;
+  LoggedExpense({
+    required this.id,
+    required this.title,
+    required this.amount,
+    required this.date,
+    this.sourceAccount = 'Spendable',
+  });
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'amount': amount,
+        'date': date.toIso8601String(),
+        'sourceAccount': sourceAccount,
+      };
+  factory LoggedExpense.fromJson(Map<String, dynamic> j) => LoggedExpense(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        amount: (j['amount'] as num).toDouble(),
+        date: DateTime.parse(j['date'] as String),
+        sourceAccount: (j['sourceAccount'] as String?) ?? 'Spendable',
+      );
 }
 
 class SimulatedSpendItem {
+  final String id;
   final int dayOfMonth;
   final int monthOffset;
   final double amount;
   final String note;
-  SimulatedSpendItem({required this.dayOfMonth, this.monthOffset = 0, required this.amount, this.note = 'Planned Spend'});
+  SimulatedSpendItem({
+    required this.id,
+    required this.dayOfMonth,
+    this.monthOffset = 0,
+    required this.amount,
+    this.note = 'Planned Spend',
+  });
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'dayOfMonth': dayOfMonth,
+        'monthOffset': monthOffset,
+        'amount': amount,
+        'note': note,
+      };
+  factory SimulatedSpendItem.fromJson(Map<String, dynamic> j) => SimulatedSpendItem(
+        id: (j['id'] as String?) ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        dayOfMonth: j['dayOfMonth'] as int,
+        monthOffset: (j['monthOffset'] as int?) ?? 0,
+        amount: (j['amount'] as num).toDouble(),
+        note: (j['note'] as String?) ?? 'Planned Spend',
+      );
 }
 
 class ChecklistItem {
@@ -44,7 +81,24 @@ class ChecklistItem {
   String title;
   double targetAmount;
   bool isCompleted;
-  ChecklistItem({required this.id, required this.title, this.targetAmount = 0.0, this.isCompleted = false});
+  ChecklistItem({
+    required this.id,
+    required this.title,
+    this.targetAmount = 0.0,
+    this.isCompleted = false,
+  });
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'targetAmount': targetAmount,
+        'isCompleted': isCompleted,
+      };
+  factory ChecklistItem.fromJson(Map<String, dynamic> j) => ChecklistItem(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        targetAmount: (j['targetAmount'] as num).toDouble(),
+        isCompleted: (j['isCompleted'] as bool?) ?? false,
+      );
 }
 
 class ChecklistGroup {
@@ -52,11 +106,19 @@ class ChecklistGroup {
   String name;
   List<ChecklistItem> items;
   ChecklistGroup({required this.id, required this.name, required this.items});
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+  factory ChecklistGroup.fromJson(Map<String, dynamic> j) => ChecklistGroup(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        items: (j['items'] as List<dynamic>)
+            .map((e) => ChecklistItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
 }
-
-enum BucketType { general, emergencyBuffer }
-enum EmergencyTargetBasis { salaryDelay, fullReserve }
-enum GrowthStage { hatchling, growing, thriving, evolved }
 
 class MoneyBucket {
   String id;
@@ -68,7 +130,6 @@ class MoneyBucket {
   int delayDays;
   EmergencyTargetBasis emergencyBasis;
   int emergencyMultiplier;
-
   MoneyBucket({
     required this.id,
     required this.name,
@@ -80,38 +141,52 @@ class MoneyBucket {
     this.emergencyBasis = EmergencyTargetBasis.salaryDelay,
     this.emergencyMultiplier = 3,
   });
-
   bool get isCompleted => targetAmount > 0 && currentAmount >= targetAmount;
-  double get progressPercent => targetAmount > 0 ? (currentAmount / targetAmount).clamp(0.0, 1.0) : 0.0;
+  double get progressPercent =>
+      targetAmount > 0 ? (currentAmount / targetAmount).clamp(0.0, 1.0) : 0.0;
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'targetAmount': targetAmount,
+        'currentAmount': currentAmount,
+        'isActiveGoal': isActiveGoal,
+        'bucketType': bucketType.name,
+        'delayDays': delayDays,
+        'emergencyBasis': emergencyBasis.name,
+        'emergencyMultiplier': emergencyMultiplier,
+      };
+  factory MoneyBucket.fromJson(Map<String, dynamic> j) => MoneyBucket(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        targetAmount: (j['targetAmount'] as num).toDouble(),
+        currentAmount: (j['currentAmount'] as num).toDouble(),
+        isActiveGoal: (j['isActiveGoal'] as bool?) ?? false,
+        bucketType: BucketType.values.firstWhere(
+            (e) => e.name == j['bucketType'],
+            orElse: () => BucketType.general),
+        delayDays: (j['delayDays'] as int?) ?? 7,
+        emergencyBasis: EmergencyTargetBasis.values.firstWhere(
+            (e) => e.name == j['emergencyBasis'],
+            orElse: () => EmergencyTargetBasis.salaryDelay),
+        emergencyMultiplier: (j['emergencyMultiplier'] as int?) ?? 3,
+      );
 }
 
-GrowthStage computeGrowthStage({required int streakDays, required double goalProgressPercent}) {
-  if (streakDays >= 180 || goalProgressPercent >= 1.0) return GrowthStage.evolved;
-  if (streakDays >= 30 || goalProgressPercent >= 0.75) return GrowthStage.thriving;
-  if (streakDays >= 7 || goalProgressPercent >= 0.25) return GrowthStage.growing;
-  return GrowthStage.hatchling;
-}
-
-String budgyAssetPath({required bool isRare, required GrowthStage stage}) {
-  switch (stage) {
-    case GrowthStage.hatchling:
-      return isRare ? 'assets/rare-base.png' : 'assets/base-common.png';
-    case GrowthStage.growing:
-      return isRare ? 'assets/rare-growing.png' : 'assets/base-growing.png';
-    case GrowthStage.thriving:
-      return isRare ? 'assets/rare-thriving.png' : 'assets/base-thriving.png';
-    case GrowthStage.evolved:
-      return isRare ? 'assets/rare-evolved.png' : 'assets/base-evolve.png';
-  }
-}
-
-String growthStageLabel(GrowthStage stage) {
-  switch (stage) {
-    case GrowthStage.hatchling: return 'Hatchling';
-    case GrowthStage.growing: return 'Growing';
-    case GrowthStage.thriving: return 'Thriving';
-    case GrowthStage.evolved: return 'Evolved';
-  }
+class CosmeticItem {
+  final String id;
+  final String name;
+  final SlotType slotType;
+  final String unlockHint;
+  final IconData icon;
+  final Color accentColor;
+  const CosmeticItem({
+    required this.id,
+    required this.name,
+    required this.slotType,
+    required this.unlockHint,
+    required this.icon,
+    required this.accentColor,
+  });
 }
 
 class BudgySpecies {
@@ -120,8 +195,7 @@ class BudgySpecies {
   final bool isRare;
   final String assetPath;
   final Color rarityColor;
-
-  BudgySpecies({
+  const BudgySpecies({
     required this.name,
     required this.rarity,
     this.isRare = false,
@@ -130,17 +204,108 @@ class BudgySpecies {
   });
 }
 
-BudgySpecies rollRandomBudgySpecies() {
-  int roll = Random().nextInt(100);
-  if (roll < 50) {
-    return BudgySpecies(name: 'Classic Ember Budgy', rarity: 'COMMON', isRare: false, assetPath: 'assets/base-common.png', rarityColor: const Color(0xFF4A6B53));
-  } else if (roll < 75) {
-    return BudgySpecies(name: 'Amber Aura Budgy', rarity: 'UNCOMMON', isRare: false, assetPath: 'assets/base-common.png', rarityColor: const Color(0xFFE29D47));
-  } else if (roll < 90) {
-    return BudgySpecies(name: 'Frost Feather Budgy', rarity: 'RARE', isRare: true, assetPath: 'assets/rare-base.png', rarityColor: const Color(0xFF42A5F5));
-  } else if (roll < 98) {
-    return BudgySpecies(name: 'Celestial Starlight Budgy', rarity: 'EPIC', isRare: true, assetPath: 'assets/rare-base.png', rarityColor: const Color(0xFF9C27B0));
-  } else {
-    return BudgySpecies(name: 'Golden Phoenix Budgy', rarity: 'LEGENDARY', isRare: true, assetPath: 'assets/rare-base.png', rarityColor: const Color(0xFFFFB300));
-  }
+class AppStateData {
+  bool hasCompletedOnboarding;
+  String userName;
+  String budgyName;
+  String hatchedAsset;
+  bool isRareBudgy;
+  String budgyRarity;
+  int budgyRarityColorValue;
+  double currentBalance;
+  double monthlyIncome;
+  double fixedExpensesFallback;
+  int paydayDay;
+  bool reserveUnpaidBills;
+  int streakDays;
+  DateTime? lastLoggedDate;
+  DateTime? lastPaydayRefillDate;
+  DateTime firstActiveDate;
+  List<String> unlockedCosmeticIds;
+  Map<String, String?> equippedCosmetics;
+  List<MoneyBucket> buckets;
+  List<ChecklistGroup> checklistGroups;
+  List<LoggedExpense> loggedExpenses;
+  List<SimulatedSpendItem> simulations;
+
+  AppStateData({
+    required this.hasCompletedOnboarding,
+    required this.userName,
+    required this.budgyName,
+    required this.hatchedAsset,
+    required this.isRareBudgy,
+    required this.budgyRarity,
+    required this.budgyRarityColorValue,
+    required this.currentBalance,
+    required this.monthlyIncome,
+    required this.fixedExpensesFallback,
+    this.paydayDay = 30,
+    this.reserveUnpaidBills = true,
+    this.streakDays = 0,
+    this.lastLoggedDate,
+    this.lastPaydayRefillDate,
+    DateTime? firstActiveDate,
+    List<String>? unlockedCosmeticIds,
+    Map<String, String?>? equippedCosmetics,
+    List<MoneyBucket>? buckets,
+    List<ChecklistGroup>? checklistGroups,
+    List<LoggedExpense>? loggedExpenses,
+    List<SimulatedSpendItem>? simulations,
+  })  : firstActiveDate = firstActiveDate ?? DateTime.now(),
+        unlockedCosmeticIds = unlockedCosmeticIds ?? ['hat_leaf'],
+        equippedCosmetics = equippedCosmetics ?? {'hat': null, 'accessory': null, 'colorTheme': null},
+        buckets = buckets ?? [],
+        checklistGroups = checklistGroups ?? [],
+        loggedExpenses = loggedExpenses ?? [],
+        simulations = simulations ?? [];
+
+  Map<String, dynamic> toJson() => {
+        'hasCompletedOnboarding': hasCompletedOnboarding,
+        'userName': userName,
+        'budgyName': budgyName,
+        'hatchedAsset': hatchedAsset,
+        'isRareBudgy': isRareBudgy,
+        'budgyRarity': budgyRarity,
+        'budgyRarityColorValue': budgyRarityColorValue,
+        'currentBalance': currentBalance,
+        'monthlyIncome': monthlyIncome,
+        'fixedExpensesFallback': fixedExpensesFallback,
+        'paydayDay': paydayDay,
+        'reserveUnpaidBills': reserveUnpaidBills,
+        'streakDays': streakDays,
+        'lastLoggedDate': lastLoggedDate?.toIso8601String(),
+        'lastPaydayRefillDate': lastPaydayRefillDate?.toIso8601String(),
+        'firstActiveDate': firstActiveDate.toIso8601String(),
+        'unlockedCosmeticIds': unlockedCosmeticIds,
+        'equippedCosmetics': equippedCosmetics,
+        'buckets': buckets.map((b) => b.toJson()).toList(),
+        'checklistGroups': checklistGroups.map((g) => g.toJson()).toList(),
+        'loggedExpenses': loggedExpenses.map((e) => e.toJson()).toList(),
+        'simulations': simulations.map((s) => s.toJson()).toList(),
+      };
+
+  factory AppStateData.fromJson(Map<String, dynamic> j) => AppStateData(
+        hasCompletedOnboarding: (j['hasCompletedOnboarding'] as bool?) ?? false,
+        userName: (j['userName'] as String?) ?? 'Alex',
+        budgyName: (j['budgyName'] as String?) ?? 'Budgy',
+        hatchedAsset: (j['hatchedAsset'] as String?) ?? 'assets/base-common.png',
+        isRareBudgy: (j['isRareBudgy'] as bool?) ?? false,
+        budgyRarity: (j['budgyRarity'] as String?) ?? 'COMMON',
+        budgyRarityColorValue: (j['budgyRarityColorValue'] as int?) ?? 0xFF4A6B53,
+        currentBalance: (j['currentBalance'] as num?)?.toDouble() ?? 0.0,
+        monthlyIncome: (j['monthlyIncome'] as num?)?.toDouble() ?? 0.0,
+        fixedExpensesFallback: (j['fixedExpensesFallback'] as num?)?.toDouble() ?? 0.0,
+        paydayDay: (j['paydayDay'] as int?) ?? 30,
+        reserveUnpaidBills: (j['reserveUnpaidBills'] as bool?) ?? true,
+        streakDays: (j['streakDays'] as int?) ?? 0,
+        lastLoggedDate: j['lastLoggedDate'] != null ? DateTime.parse(j['lastLoggedDate'] as String) : null,
+        lastPaydayRefillDate: j['lastPaydayRefillDate'] != null ? DateTime.parse(j['lastPaydayRefillDate'] as String) : null,
+        firstActiveDate: j['firstActiveDate'] != null ? DateTime.parse(j['firstActiveDate'] as String) : DateTime.now(),
+        unlockedCosmeticIds: (j['unlockedCosmeticIds'] as List<dynamic>?)?.map((e) => e as String).toList() ?? ['hat_leaf'],
+        equippedCosmetics: (j['equippedCosmetics'] as Map<String, dynamic>?)?.map((k, v) => MapEntry(k, v as String?)) ?? {'hat': null, 'accessory': null, 'colorTheme': null},
+        buckets: (j['buckets'] as List<dynamic>?)?.map((e) => MoneyBucket.fromJson(e as Map<String, dynamic>)).toList() ?? [],
+        checklistGroups: (j['checklistGroups'] as List<dynamic>?)?.map((e) => ChecklistGroup.fromJson(e as Map<String, dynamic>)).toList() ?? [],
+        loggedExpenses: (j['loggedExpenses'] as List<dynamic>?)?.map((e) => LoggedExpense.fromJson(e as Map<String, dynamic>)).toList() ?? [],
+        simulations: (j['simulations'] as List<dynamic>?)?.map((e) => SimulatedSpendItem.fromJson(e as Map<String, dynamic>)).toList() ?? [],
+      );
 }

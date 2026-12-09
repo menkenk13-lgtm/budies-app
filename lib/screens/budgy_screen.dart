@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models.dart';
+import '../engine/budget_engine.dart';
 
 class BudgyScreenView extends StatelessWidget {
   final String budgyName;
   final String budgyAsset;
   final int streakDays;
   final GrowthStage growthStage;
+  final MoodState moodState;
   final String budgyRarity;
   final Color budgyRarityColor;
+  final List<String> unlockedCosmeticIds;
+  final Map<String, String?> equippedCosmetics;
+  final bool anyBucketCompleted;
+  final Function(CosmeticItem) onToggleEquipCosmetic;
 
   const BudgyScreenView({
     super.key,
@@ -16,8 +22,13 @@ class BudgyScreenView extends StatelessWidget {
     required this.budgyAsset,
     required this.streakDays,
     required this.growthStage,
+    required this.moodState,
     required this.budgyRarity,
     required this.budgyRarityColor,
+    required this.unlockedCosmeticIds,
+    required this.equippedCosmetics,
+    required this.anyBucketCompleted,
+    required this.onToggleEquipCosmetic,
   });
 
   @override
@@ -31,9 +42,9 @@ class BudgyScreenView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildNameRow(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               _buildHero(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               _buildStreakCard(),
               const SizedBox(height: 14),
               _buildEvolutionTimeline(),
@@ -49,61 +60,44 @@ class BudgyScreenView extends StatelessWidget {
   }
 
   Widget _buildNameRow() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(budgyName,
-                style: GoogleFonts.outfit(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800)),
-            Text('Your companion',
-                style:
-                    GoogleFonts.outfit(color: Colors.white38, fontSize: 13)),
-          ]),
+    final bool isMopey = moodState == MoodState.mopey;
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(budgyName, style: GoogleFonts.outfit(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+          Text(isMopey ? 'Mood: Mopey (quietly resting)' : 'Mood: Awake & pacing with you',
+              style: GoogleFonts.outfit(color: isMopey ? const Color(0xFFE29D47) : Colors.white38, fontSize: 12)),
+        ]),
+      ),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: budgyRarityColor.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: budgyRarityColor.withOpacity(0.6), width: 1.5),
         ),
-        Container(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: budgyRarityColor.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-                color: budgyRarityColor.withOpacity(0.6), width: 1.5),
-          ),
-          child: Text(budgyRarity,
-              style: GoogleFonts.outfit(
-                  color: budgyRarityColor,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
-                  letterSpacing: 0.5)),
-        ),
-      ],
-    );
+        child: Text(budgyRarity, style: GoogleFonts.outfit(color: budgyRarityColor, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.5)),
+      ),
+    ]);
   }
 
   Widget _buildHero() {
     return Container(
-      height: 210,
+      height: 200,
       decoration: BoxDecoration(
         color: const Color(0xFF1A1B24),
         borderRadius: BorderRadius.circular(28),
-        border:
-            Border.all(color: Colors.white.withOpacity(0.08), width: 1),
+        border: Border.all(color: Colors.white.withOpacity(0.08)),
       ),
       child: Center(
-        child: Image.asset(
-          budgyAsset,
-          height: 170,
-          fit: BoxFit.contain,
-          errorBuilder: (c, e, s) => Image.asset(
-            'assets/base-common.png',
-            height: 170,
+        child: Opacity(
+          opacity: moodState == MoodState.mopey ? 0.72 : 1.0,
+          child: Image.asset(
+            budgyAsset,
+            height: 165,
             fit: BoxFit.contain,
-            errorBuilder: (c2, e2, s2) =>
-                const Icon(Icons.pets_rounded, size: 80, color: Colors.white24),
+            errorBuilder: (c, e, s) => Image.asset('assets/base-common.png', height: 165, fit: BoxFit.contain,
+                errorBuilder: (c2, e2, s2) => const Icon(Icons.pets_rounded, size: 80, color: Colors.white24)),
           ),
         ),
       ),
@@ -116,409 +110,249 @@ class BudgyScreenView extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF1A1B24),
         borderRadius: BorderRadius.circular(20),
-        border:
-            Border.all(color: Colors.white.withOpacity(0.08), width: 1),
+        border: Border.all(color: Colors.white.withOpacity(0.08)),
       ),
       child: Row(children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.orange.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Text('🔥', style: TextStyle(fontSize: 22)),
+          decoration: BoxDecoration(color: Colors.orange.withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 22),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-              streakDays > 0 ? '$streakDays-day streak!' : 'No streak yet',
-              style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold),
-            ),
+            Text(streakDays > 0 ? '$streakDays-day check-in streak' : 'No streak yet',
+                style: GoogleFonts.outfit(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
             Text(
               streakDays > 0
-                  ? 'Keep logging every day to grow ${_nameOnly(budgyName)}!'
-                  : 'Log a spend today to start your streak',
-              style:
-                  GoogleFonts.outfit(color: Colors.white38, fontSize: 12),
+                  ? 'Logging daily helps ${_nameOnly(budgyName)} grow.'
+                  : 'Log any spend today to start your streak.',
+              style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12),
             ),
           ]),
         ),
         if (streakDays > 0)
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.orange.withOpacity(0.18),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text('×$streakDays',
-                style: GoogleFonts.outfit(
-                    color: Colors.orange,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16)),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: Colors.orange.withOpacity(0.18), borderRadius: BorderRadius.circular(10)),
+            child: Text('x$streakDays', style: GoogleFonts.outfit(color: Colors.orange, fontWeight: FontWeight.w800, fontSize: 15)),
           ),
       ]),
     );
   }
 
   Widget _buildEvolutionTimeline() {
-    final stages = [
-      GrowthStage.hatchling,
-      GrowthStage.growing,
-      GrowthStage.thriving,
-      GrowthStage.evolved
-    ];
-    final labels = ['Hatchling', 'Growing', 'Thriving', 'Evolved'];
-    final milestones = ['Day 0', 'Day 7', 'Day 30', 'Day 180'];
-    int currentIdx = stages.indexOf(growthStage);
+    const stages = [GrowthStage.hatchling, GrowthStage.growing, GrowthStage.thriving, GrowthStage.evolved];
+    const labels = ['Hatchling', 'Growing', 'Thriving', 'Evolved'];
+    const milestones = ['Day 0', 'Day 7', 'Day 30', 'Day 180'];
+    final int currentIdx = stages.indexOf(growthStage);
 
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1B24),
-        borderRadius: BorderRadius.circular(20),
-        border:
-            Border.all(color: Colors.white.withOpacity(0.08), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Evolution',
-              style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold)),
-          const SizedBox(height: 16),
-          Row(
-            children: List.generate(stages.length * 2 - 1, (i) {
-              if (i.isOdd) {
-                bool lineActive = i ~/ 2 < currentIdx;
-                return Expanded(
-                  child: Container(
-                    height: 2,
-                    color: lineActive
-                        ? const Color(0xFF5B9B6B)
-                        : Colors.white12,
-                  ),
-                );
-              }
-              int idx = i ~/ 2;
-              bool active = idx <= currentIdx;
-              bool current = idx == currentIdx;
-              return Column(
-                children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: current
-                          ? const Color(0xFF5B9B6B)
-                          : active
-                              ? const Color(0xFF5B9B6B).withOpacity(0.35)
-                              : Colors.white12,
-                      shape: BoxShape.circle,
-                      border: current
-                          ? Border.all(color: Colors.white, width: 2)
-                          : null,
-                    ),
-                    child: Icon(
-                      current
-                          ? Icons.star_rounded
-                          : active
-                              ? Icons.check_rounded
-                              : Icons.circle_outlined,
-                      color: Colors.white,
-                      size: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(labels[idx],
-                      style: GoogleFonts.outfit(
-                          color: current ? Colors.white : Colors.white38,
-                          fontSize: 9,
-                          fontWeight: current
-                              ? FontWeight.bold
-                              : FontWeight.normal)),
-                  Text(milestones[idx],
-                      style: GoogleFonts.outfit(
-                          color: Colors.white24, fontSize: 8)),
-                ],
-              );
-            }),
-          ),
-          const SizedBox(height: 12),
-          Text(_nextStageHint(currentIdx),
-              style:
-                  GoogleFonts.outfit(color: Colors.white38, fontSize: 11)),
-        ],
-      ),
+      decoration: BoxDecoration(color: const Color(0xFF1A1B24), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(0.08))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Growth Stage', style: GoogleFonts.outfit(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        Row(
+          children: List.generate(stages.length * 2 - 1, (i) {
+            if (i.isOdd) {
+              return Expanded(child: Container(height: 2, color: (i ~/ 2 < currentIdx) ? const Color(0xFF5B9B6B) : Colors.white12));
+            }
+            final int idx = i ~/ 2;
+            final bool active = idx <= currentIdx;
+            final bool current = idx == currentIdx;
+            return Column(children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: current ? const Color(0xFF5B9B6B) : active ? const Color(0xFF5B9B6B).withOpacity(0.35) : Colors.white12,
+                  shape: BoxShape.circle,
+                  border: current ? Border.all(color: Colors.white, width: 2) : null,
+                ),
+                child: Icon(current ? Icons.star_rounded : active ? Icons.check_rounded : Icons.circle_outlined, color: Colors.white, size: 15),
+              ),
+              const SizedBox(height: 5),
+              Text(labels[idx], style: GoogleFonts.outfit(color: current ? Colors.white : Colors.white38, fontSize: 9, fontWeight: current ? FontWeight.bold : FontWeight.normal)),
+              Text(milestones[idx], style: GoogleFonts.outfit(color: Colors.white24, fontSize: 8)),
+            ]);
+          }),
+        ),
+        const SizedBox(height: 12),
+        Text(_nextStageHint(currentIdx), style: GoogleFonts.outfit(color: Colors.white38, fontSize: 11)),
+      ]),
     );
   }
 
   String _nextStageHint(int idx) {
-    if (idx == 0) return 'Log daily for 7 days → Growing stage';
-    if (idx == 1) return 'Keep the streak going! 30 days → Thriving';
-    if (idx == 2) return 'Almost there! 180 days → Fully Evolved';
-    return 'Maximum evolution reached 🌟 You\'re legendary!';
+    if (idx == 0) return 'Log daily for 7 days or reach 25% of a goal for Growing.';
+    if (idx == 1) return 'Reach 30 days or 75% goal progress for Thriving.';
+    if (idx == 2) return 'Reach 180 days or complete a goal for Evolved.';
+    return 'Fully Evolved. Consistent pacing pays off.';
   }
 
   Widget _buildTraitsCard() {
-    List<String> traits = _traitsForStage(growthStage, streakDays);
+    final List<String> traits = ['Budget Buddy'];
+    if (streakDays >= 3) traits.add('Consistent');
+    if (streakDays >= 7) traits.add('7-Day Steady');
+    if (streakDays >= 14) traits.add('Habit Builder');
+    if (growthStage.index >= GrowthStage.growing.index) traits.add('Growing Strong');
+    if (growthStage.index >= GrowthStage.thriving.index) traits.add('Thriving');
+    if (growthStage == GrowthStage.evolved) traits.add('Fully Evolved');
+
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1B24),
-        borderRadius: BorderRadius.circular(20),
-        border:
-            Border.all(color: Colors.white.withOpacity(0.08), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Traits',
-              style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: traits
-                .map((t) => Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color:
-                            const Color(0xFF4A6B53).withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color: const Color(0xFF4A6B53).withOpacity(0.45),
-                            width: 1),
-                      ),
-                      child: Text(t,
-                          style: GoogleFonts.outfit(
-                              color: Colors.white70,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600)),
-                    ))
-                .toList(),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(color: const Color(0xFF1A1B24), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withOpacity(0.08))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Traits', style: GoogleFonts.outfit(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: traits.map((t) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF4A6B53).withOpacity(0.18),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF4A6B53).withOpacity(0.45)),
+            ),
+            child: Text(t, style: GoogleFonts.outfit(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+          )).toList(),
+        ),
+      ]),
     );
-  }
-
-  List<String> _traitsForStage(GrowthStage stage, int streak) {
-    List<String> t = ['Budget Buddy'];
-    if (streak >= 3) t.add('Consistent');
-    if (streak >= 7) t.add('Disciplined');
-    if (streak >= 14) t.add('Streak Master');
-    if (stage.index >= GrowthStage.growing.index) t.add('Growing Strong');
-    if (stage.index >= GrowthStage.thriving.index) t.add('Thriving');
-    if (stage == GrowthStage.evolved) t.add('Fully Evolved 🌟');
-    return t;
   }
 
   Widget _buildActionsRow(BuildContext context) {
     return Row(children: [
-      Expanded(
-          child: _actionBtn(
-              context,
-              Icons.checkroom_rounded,
-              'Wardrobe',
-              const Color(0xFF6B5B95),
-              () => _showWardrobeSheet(context))),
+      Expanded(child: _actionBtn(Icons.checkroom_rounded, 'Wardrobe', const Color(0xFF6B5B95), () => _showWardrobeSheet(context))),
       const SizedBox(width: 10),
-      Expanded(
-          child: _actionBtn(
-              context,
-              Icons.emoji_events_rounded,
-              'Achievements',
-              const Color(0xFFB85328),
-              () => _showAchievementsSheet(context))),
+      Expanded(child: _actionBtn(Icons.emoji_events_rounded, 'Milestones', const Color(0xFFB85328), () => _showAchievementsSheet(context))),
     ]);
   }
 
-  Widget _actionBtn(BuildContext context, IconData icon, String label,
-      Color color, VoidCallback onTap) {
+  Widget _actionBtn(IconData icon, String label, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.13),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: color.withOpacity(0.3), width: 1),
-        ),
+        decoration: BoxDecoration(color: color.withOpacity(0.13), borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withOpacity(0.3))),
         child: Column(children: [
           Icon(icon, color: color, size: 26),
           const SizedBox(height: 6),
-          Text(label,
-              style: GoogleFonts.outfit(
-                  color: Colors.white70,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600)),
+          Text(label, style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
         ]),
       ),
     );
   }
 
   void _showWardrobeSheet(BuildContext context) {
+    final localEquipped = Map<String, String?>.from(equippedCosmetics);
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: const Color(0xFF1E1F28),
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Wardrobe',
-                style: GoogleFonts.outfit(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text('Unlock items by reaching milestones',
-                style:
-                    GoogleFonts.outfit(color: Colors.white38, fontSize: 12)),
-            const SizedBox(height: 20),
-            _wardrobeItem('🧣', 'Cozy Scarf', 'Unlock at 7-day streak',
-                streakDays >= 7),
-            _wardrobeItem(
-                '🎩',
-                'Mini Hat',
-                'Unlock at Growing stage',
-                growthStage.index >= GrowthStage.growing.index),
-            _wardrobeItem(
-                '✨',
-                'Amber Aura',
-                'Unlock at Thriving stage',
-                growthStage.index >= GrowthStage.thriving.index),
-          ],
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Wardrobe', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text('Tap an unlocked item to equip or remove it.', style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12)),
+              const SizedBox(height: 16),
+              ...BudgetEngine.allCosmetics.map((item) {
+                final bool unlocked = unlockedCosmeticIds.contains(item.id);
+                final bool equipped = localEquipped[item.slotType.name] == item.id;
+                return GestureDetector(
+                  onTap: unlocked ? () {
+                    onToggleEquipCosmetic(item);
+                    setSheet(() {
+                      final k = item.slotType.name;
+                      localEquipped[k] = localEquipped[k] == item.id ? null : item.id;
+                    });
+                  } : null,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: equipped ? item.accentColor.withOpacity(0.18) : unlocked ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.03),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: equipped ? item.accentColor : Colors.white.withOpacity(0.08)),
+                    ),
+                    child: Row(children: [
+                      Icon(item.icon, color: unlocked ? item.accentColor : Colors.white24, size: 22),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(item.name, style: GoogleFonts.outfit(color: unlocked ? Colors.white : Colors.white38, fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text(item.unlockHint, style: GoogleFonts.outfit(color: Colors.white30, fontSize: 11)),
+                        ]),
+                      ),
+                      if (!unlocked)
+                        const Icon(Icons.lock_outline_rounded, color: Colors.white24, size: 18)
+                      else
+                        Text(equipped ? 'Equipped' : 'Equip', style: GoogleFonts.outfit(color: equipped ? item.accentColor : Colors.white54, fontSize: 12, fontWeight: FontWeight.bold)),
+                    ]),
+                  ),
+                );
+              }),
+            ],
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _wardrobeItem(
-      String emoji, String name, String hint, bool unlocked) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: unlocked
-            ? const Color(0xFF4A6B53).withOpacity(0.14)
-            : Colors.white.withOpacity(0.04),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-            color: unlocked
-                ? const Color(0xFF4A6B53).withOpacity(0.4)
-                : Colors.white.withOpacity(0.07)),
-      ),
-      child: Row(children: [
-        Text(emoji, style: const TextStyle(fontSize: 22)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name,
-                style: GoogleFonts.outfit(
-                    color: unlocked ? Colors.white : Colors.white38,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13)),
-            Text(hint,
-                style:
-                    GoogleFonts.outfit(color: Colors.white30, fontSize: 11)),
-          ]),
-        ),
-        Icon(
-            unlocked
-                ? Icons.check_circle_rounded
-                : Icons.lock_outline_rounded,
-            color: unlocked ? const Color(0xFF5B9B6B) : Colors.white24,
-            size: 20),
-      ]),
     );
   }
 
   void _showAchievementsSheet(BuildContext context) {
-    final achievements = [
-      {'icon': '🥚', 'title': 'First Hatch', 'desc': 'Hatched your first Budgy', 'done': true},
-      {'icon': '📝', 'title': 'First Log', 'desc': 'Logged your first expense', 'done': streakDays > 0},
-      {'icon': '🔥', 'title': '7-Day Streak', 'desc': '7 consecutive days logged', 'done': streakDays >= 7},
-      {'icon': '🌱', 'title': 'Growing Strong', 'desc': 'Reached Growing stage', 'done': growthStage.index >= GrowthStage.growing.index},
-      {'icon': '🌟', 'title': 'Thriving', 'desc': 'Reached Thriving stage', 'done': growthStage.index >= GrowthStage.thriving.index},
+    final items = [
+      {'icon': Icons.egg_rounded, 'title': 'First Hatch', 'desc': 'Hatched your Budgy companion', 'done': true},
+      {'icon': Icons.edit_note_rounded, 'title': 'First Check-In', 'desc': 'Logged your first expense', 'done': streakDays > 0},
+      {'icon': Icons.local_fire_department_rounded, 'title': '7-Day Streak', 'desc': 'Checked in 7 days in a row', 'done': streakDays >= 7},
+      {'icon': Icons.trending_up_rounded, 'title': 'Growing Stage', 'desc': 'Reached Growing stage', 'done': growthStage.index >= GrowthStage.growing.index},
+      {'icon': Icons.flag_rounded, 'title': 'Goal Reached', 'desc': 'Completed a Money Bucket', 'done': anyBucketCompleted},
     ];
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF1E1F28),
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.5,
-        minChildSize: 0.3,
+        initialChildSize: 0.55,
+        minChildSize: 0.35,
         maxChildSize: 0.8,
         expand: false,
         builder: (context, scroll) => ListView(
           controller: scroll,
           padding: const EdgeInsets.all(24),
           children: [
-            Text('Achievements',
-                style: GoogleFonts.outfit(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold)),
-            Text(
-                '${achievements.where((a) => a['done'] == true).length}/${achievements.length} unlocked',
-                style:
-                    GoogleFonts.outfit(color: Colors.white38, fontSize: 12)),
+            Text('Milestones', style: GoogleFonts.outfit(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text('${items.where((a) => a['done'] == true).length}/${items.length} reached', style: GoogleFonts.outfit(color: Colors.white38, fontSize: 12)),
             const SizedBox(height: 16),
-            ...achievements.map((a) {
-              bool done = a['done'] == true;
+            ...items.map((a) {
+              final bool done = a['done'] == true;
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: done
-                      ? const Color(0xFFB85328).withOpacity(0.10)
-                      : Colors.white.withOpacity(0.04),
+                  color: done ? const Color(0xFFB85328).withOpacity(0.12) : Colors.white.withOpacity(0.04),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                      color: done
-                          ? const Color(0xFFB85328).withOpacity(0.28)
-                          : Colors.white.withOpacity(0.06)),
+                  border: Border.all(color: done ? const Color(0xFFB85328).withOpacity(0.3) : Colors.white.withOpacity(0.06)),
                 ),
                 child: Row(children: [
-                  Text(a['icon'] as String,
-                      style: const TextStyle(fontSize: 22)),
+                  Icon(a['icon'] as IconData, color: done ? const Color(0xFFE29D47) : Colors.white24, size: 22),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(a['title'] as String,
-                              style: GoogleFonts.outfit(
-                                  color:
-                                      done ? Colors.white : Colors.white38,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13)),
-                          Text(a['desc'] as String,
-                              style: GoogleFonts.outfit(
-                                  color: Colors.white30, fontSize: 11)),
-                        ]),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(a['title'] as String, style: GoogleFonts.outfit(color: done ? Colors.white : Colors.white38, fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(a['desc'] as String, style: GoogleFonts.outfit(color: Colors.white30, fontSize: 11)),
+                    ]),
                   ),
-                  if (done)
-                    const Icon(Icons.check_circle_rounded,
-                        color: Color(0xFFB85328), size: 20),
+                  if (done) const Icon(Icons.check_circle_rounded, color: Color(0xFF5B9B6B), size: 20),
                 ]),
               );
             }),
@@ -529,7 +363,6 @@ class BudgyScreenView extends StatelessWidget {
   }
 
   String _nameOnly(String fullName) {
-    // "Classic Ember Budgy (Kiwi)" → "Kiwi", or just the full name
     final match = RegExp(r'\((.+)\)').firstMatch(fullName);
     return match != null ? match.group(1)! : fullName.split(' ').first;
   }

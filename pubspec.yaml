@@ -1,8 +1,7 @@
 name: budgies_app
-description: "A new Flutter project."
+description: "Offline-first auto-adjusting budget tracker with a Budgy companion."
 publish_to: 'none'
-
-version: 1.0.0+1
+version: 2.0.0+1
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -12,13 +11,14 @@ dependencies:
     sdk: flutter
   google_fonts: ^6.1.0
   cupertino_icons: ^1.0.6
+  shared_preferences: ^2.2.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_lints: '>=3.0.0'
 
 flutter:
   uses-material-design: true
-
   assets:
     - assets/
